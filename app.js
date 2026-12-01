@@ -186,6 +186,8 @@
     return { h: v > 0 ? String(v) : '0', note: why + ' → ' + v + ' ชม.' };
   }
   function calcHours(ym, day, tin, tout) { return calcInfo(ym, day, tin, tout).h; }
+  // เขียนทับ ชม. อัตโนมัติได้ ถ้าผู้ใช้ยังไม่ได้พิมพ์ตัวเลขเองในช่องนี้
+  function canAuto(e, prev) { return !e._m && (e.h === '' || e.h == null || String(e.h) === '0' || String(e.h) === prev); }
 
   /* ---------- A4 forms ---------- */
   var FONT_LIST = ['TH Sarabun New', 'Sarabun', 'Noto Sans Thai', 'Noto Serif Thai', 'Prompt', 'Kanit', 'Niramit', 'K2D', 'Krub', 'Pridi', 'Taviraj', 'Mitr'];
@@ -241,7 +243,7 @@
     return '<header class="noprint" style="background:#fff;border-bottom:1px solid #DAD6CE"><div style="max-width:1312px;margin:0 auto;padding:12px 24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between">' +
       '<div style="display:flex;align-items:center;gap:12px"><div aria-hidden="true" style="width:44px;height:44px;border-radius:10px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center">' + LOGO + '</div><div><div style="font-size:19px;font-weight:700;line-height:1.2">ระบบขอเบิกค่าตอบแทนล่วงเวลา</div><div style="font-size:14px;color:#5C6070">' + esc(CFG.ORG_NAME) + '</div></div></div>' +
       '<nav aria-label="เมนูหลัก" style="display:flex;gap:6px;flex-wrap:wrap">' + nv('home', 'ประวัติเอกสาร') + nv('doc', 'เอกสารรายเดือน') + (admin ? nv('admin', 'ผู้ดูแลระบบ') : '') + '</nav>' +
-      '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div style="text-align:right"><div style="font-size:15px;font-weight:600">' + esc(S.user.name) + '</div><div style="font-size:13px;color:#5C6070">' + (admin ? 'ผู้ดูแลระบบ' : esc(posLine(S.user))) + '</div></div><button class="btn btn-sm" data-act="go" data-v="pw">เปลี่ยนรหัสผ่าน</button><button class="btn btn-sm" data-act="logout">ออกจากระบบ</button></div></div></header>';
+      '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div style="text-align:right"><div style="font-size:15px;font-weight:600">' + esc(S.user.name) + '</div><div style="font-size:13px;color:#5C6070">' + (admin ? 'ผู้ดูแลระบบ' : esc(posLine(S.user))) + '</div></div><a class="btn btn-sm" style="text-decoration:none" href="docs/manual.pdf" target="_blank" rel="noopener">คู่มือการใช้งาน</a><a class="btn btn-sm" style="text-decoration:none" href="docs/manual.pdf" download="คู่มือการใช้งาน-ระบบขอเบิกค่าตอบแทนล่วงเวลา.pdf">ดาวน์โหลดคู่มือ</a><button class="btn btn-sm" data-act="go" data-v="pw">เปลี่ยนรหัสผ่าน</button><button class="btn btn-sm" data-act="logout">ออกจากระบบ</button></div></div></header>';
   }
   function chip(st) { return '<span class="chip ' + st.cls + '">' + st.label + '</span>'; }
 
@@ -518,7 +520,7 @@
     } else {
       body = '<label class="lbl" style="text-align:left">ชื่อผู้ใช้<input class="inp" id="lgUser" type="text" autocomplete="username" autocapitalize="none"></label><label class="lbl" style="text-align:left">รหัสผ่าน<input class="inp" id="lgPass" type="password" autocomplete="current-password"></label><button class="btn btn-primary" data-act="doLogin">เข้าสู่ระบบ</button><div class="muted" style="font-size:14px">ชื่อผู้ใช้และรหัสผ่านกำหนดโดยผู้ดูแลระบบ</div>';
     }
-    return '<div class="card login"><div aria-hidden="true" style="width:56px;height:56px;border-radius:12px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto">' + LOGO + '</div><div><h1 style="font-size:24px">ระบบขอเบิกค่าตอบแทนล่วงเวลา</h1><div class="muted">' + esc(CFG.ORG_NAME) + '</div></div>' + (S.loginErr ? '<div class="alert alert-bad" role="alert">' + esc(S.loginErr) + '</div>' : '') + body + '</div>';
+    return '<div class="card login"><div aria-hidden="true" style="width:56px;height:56px;border-radius:12px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto">' + LOGO + '</div><div><h1 style="font-size:24px">ระบบขอเบิกค่าตอบแทนล่วงเวลา</h1><div class="muted">' + esc(CFG.ORG_NAME) + '</div></div>' + (S.loginErr ? '<div class="alert alert-bad" role="alert">' + esc(S.loginErr) + '</div>' : '') + body + '<div style="font-size:15px"><a href="docs/manual.pdf" target="_blank" rel="noopener">เปิดอ่านคู่มือการใช้งาน</a> · <a href="docs/manual.pdf" download="คู่มือการใช้งาน-ระบบขอเบิกค่าตอบแทนล่วงเวลา.pdf">ดาวน์โหลด (PDF)</a></div></div>';
   }
 
   /* ---------- render ---------- */
@@ -557,7 +559,7 @@
       case 'preview': S.preview = !S.preview; render(); break;
       case 'print': try { window.print(); } catch (e) {} break;
       case 'toggleSent': mutDoc(function (d) { d.sent = !d.sent; }); flash(S.doc.sent ? 'บันทึกประวัติ: ส่งเอกสารเดือน' + ymLabel(S.ym) + ' แล้ว' : 'ยกเลิกสถานะส่งเอกสาร'); render(); break;
-      case 'recalc': mutDoc(function (d) { var e = d.entries[i]; e.h = calcHours(S.ym, e.day, e.in, e.out); }); render(); break;
+      case 'recalc': mutDoc(function (d) { var e = d.entries[i]; e.h = calcHours(S.ym, e.day, e.in, e.out); e._m = false; }); render(); break;
       case 'addReq': mutDoc(function (d) { var nd = nextDay('reqDay'); d.entries.push({ reqDay: nd, day: nd, task: '', in: '', out: '', h: '', skip: false }); }); render(); break;
       case 'addAct': mutDoc(function (d) { var nd = nextDay('day'); d.entries.push({ reqDay: '', day: nd, task: '', in: '', out: '', h: '', skip: false }); }); render(); break;
       case 'delReq': mutDoc(function (d) { var e = d.entries[i]; if (num(e.h) > 0 || e.in || e.out) e.reqDay = ''; else d.entries.splice(i, 1); }); render(); break;
@@ -590,12 +592,12 @@
         var e = d.entries[i], prev = calcHours(S.ym, e.day, e.in, e.out);
         e[b] = t.value.replace(':', '.');
         var now = calcHours(S.ym, e.day, e.in, e.out);
-        if (now !== '' && (e.h === '' || String(e.h) === prev)) e.h = now; oh = e.h;
+        if (now !== '' && canAuto(e, prev)) e.h = now; else if (now === '' && !e._m && String(e.h) === prev) e.h = ''; oh = e.h;
       });
       var hi = document.querySelector('input[data-bind=h][data-i="' + i + '"]'); if (hi) hi.value = oh;
       var en = S.doc.entries[i], cn = document.getElementById('cn' + i); if (cn) cn.textContent = calcInfo(S.ym, en.day, en.in, en.out).note;
     }
-    else if (b === 'h') mutDoc(function (d) { d.entries[i].h = t.value; });
+    else if (b === 'h') mutDoc(function (d) { var e = d.entries[i]; e.h = t.value; e._m = t.value !== ''; });
     else if (b === 'uf') S.form[k] = t.value;
     else if (b === 'impf') { S.imp[k] = t.value; if (k === 'supName' || k === 'supPos' || k === 'pwFixed') { var pos = t.selectionStart; render(); var el2 = document.querySelector('[data-bind=impf][data-k=' + k + ']'); if (el2) { el2.focus(); try { el2.setSelectionRange(pos, pos); } catch (e) {} } } }
     else if (b === 'q') { S.q = t.value; render(); var el = document.querySelector('[data-bind=q]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
@@ -606,7 +608,7 @@
     var t = ev.target, b = t.getAttribute && t.getAttribute('data-bind'); if (!b) return;
     var i = Number(t.getAttribute('data-i'));
     if (b === 'reqDate') { var nd = dayFromIso(S.ym, t.value); if (!nd) { render(); return; } mutDoc(function (d) { var e = d.entries[i]; if (!e.day || e.day === e.reqDay) e.day = nd; e.reqDay = nd; sortEntries(); }); render(); }
-    else if (b === 'actDate') { var nd2 = dayFromIso(S.ym, t.value); if (!nd2) { render(); return; } mutDoc(function (d) { var e = d.entries[i], prev = calcHours(S.ym, e.day, e.in, e.out); e.day = nd2; var now = calcHours(S.ym, e.day, e.in, e.out); if (now !== '' && (e.h === '' || String(e.h) === prev)) e.h = now; sortEntries(); }); render(); }
+    else if (b === 'actDate') { var nd2 = dayFromIso(S.ym, t.value); if (!nd2) { render(); return; } mutDoc(function (d) { var e = d.entries[i], prev = calcHours(S.ym, e.day, e.in, e.out); e.day = nd2; var now = calcHours(S.ym, e.day, e.in, e.out); if (now !== '' && canAuto(e, prev)) e.h = now; sortEntries(); }); render(); }
     else if (b === 'viewUid') { S.viewUid = t.value; S.index = []; S.doc = null; loadIndex(); }
     else if (b === 'month') { flushSave(); openMonth(t.value); }
     else if (b === 'ovYm') { S.ovYm = t.value; loadOverview(); }
