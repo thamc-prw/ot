@@ -28,8 +28,9 @@
   var LOGO = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 
   /* ---------- ค่าเริ่มต้นของเอกสาร (ผู้ดูแลแก้ได้ในแท็บ ตั้งค่าเอกสาร) ---------- */
-  var HOURS_CFG = { title: 'หลักฐานการจ่ายเงินค่าตอบแทนการปฏิบัติงานนอกเวลา ประจำเดือน', posLabel: 'ตำแหน่ง', colDate: 'วันที่', colTask: 'ภาระงาน', colHours: 'รวมชั่วโมง', totalLabel: 'รวม', sigWorker: 'ผู้ปฏิบัติงาน', sigSup: 'หัวหน้างาน', mt: 17, mx: 15, fs: 14, rowH: 12, minRows: 8, cw: [15, 67, 18], sigW: 105, sigGap: 15, sigAlign: 'right' };
-  var SIGN_CFG = { title: 'ตารางบันทึกลงชื่อเข้าปฏิบัติงานหน่วยงาน (แนบเบิก)', colSeq: 'ลำดับ', colName: 'ชื่อ - นามสกุล', colPos: 'ตำแหน่ง', colDept: 'หน่วยงาน', colDate: 'วัน/เดือน/ปี', colTime: 'เวลาลงปฏิบัติงาน', colIn: 'เข้า', colOut: 'ออก', colSign: 'ลายมือชื่อ', note: 'หมายเหตุ (พนักงานต้อง scan นิ้ว ลงเวลาเข้าและออก)', cert: 'ขอรับรองการปฏิบัติงานจริง', sigWorker: 'ผู้ปฏิบัติงาน', sigSup: 'หัวหน้างาน', mt: 17, mx: 13, fs: 13, rowH: 14, minRows: 8, cw: [6, 16, 16, 17, 12, 8, 8, 17], sigW: 95, sigGap: 10, sigAlign: 'right' };
+  var HOURS_CFG = { title: 'หลักฐานการจ่ายเงินค่าตอบแทนการปฏิบัติงานนอกเวลา ประจำเดือน', posLabel: 'ตำแหน่ง', colDate: 'วันที่', colTask: 'ภาระงาน', colHours: 'รวมชั่วโมง', totalLabel: 'รวม', sigWorker: 'ผู้ปฏิบัติงาน', sigSup: 'หัวหน้างาน', mt: 17, mx: 15, fs: 14, rowH: 12, minRows: 8, cw: [15, 67, 18], sigW: 105, sigGap: 15, sigAlign: 'right', font: 'TH Sarabun New', fontCustom: '' };
+  var SIGN_CFG = { title: 'ตารางบันทึกลงชื่อเข้าปฏิบัติงานหน่วยงาน (แนบเบิก)', colSeq: 'ลำดับ', colName: 'ชื่อ - นามสกุล', colPos: 'ตำแหน่ง', colDept: 'หน่วยงาน', colDate: 'วัน/เดือน/ปี', colTime: 'เวลาลงปฏิบัติงาน', colIn: 'เข้า', colOut: 'ออก', colSign: 'ลายมือชื่อ', note: 'หมายเหตุ (พนักงานต้อง scan นิ้ว ลงเวลาเข้าและออก)', cert: 'ขอรับรองการปฏิบัติงานจริง', sigWorker: 'ผู้ปฏิบัติงาน', sigSup: 'หัวหน้างาน', mt: 17, mx: 13, fs: 13, rowH: 14, minRows: 8, cw: [6, 16, 16, 17, 12, 8, 8, 17], sigW: 95, sigGap: 10, sigAlign: 'right', font: 'TH Sarabun New', fontCustom: '' };
+  var CALC_DEFAULT = { workEnd: '16:30', rounding: 'h1', weekend: 'full', breakH: 0 };
   var DEFAULTS = { req: HOURS_CFG, sum: HOURS_CFG, sign: SIGN_CFG };
   var RANGE = { mt: [5, 40, 1], mx: [5, 30, 1], fs: [12, 18, 0.5], rowH: [8, 20, 0.5], minRows: [4, 12, 1], sigW: [60, 140, 5], sigGap: [5, 40, 1] };
   var NUM_LABEL = { mt: 'ขอบบน (มม.)', mx: 'ขอบซ้าย-ขวา (มม.)', fs: 'ขนาดตัวอักษร (พอยต์)', rowH: 'ความสูงแถว (มม.)', minRows: 'จำนวนแถวขั้นต่ำต่อหน้า', sigW: 'กว้างบล็อกลายเซ็น (มม.)', sigGap: 'ระยะห่างลายเซ็น (มม.)' };
@@ -45,12 +46,13 @@
     var n = DEFAULTS[form].cw.length;
     out.cw = (Array.isArray(out.cw) && out.cw.length === n && out.cw.every(function (x) { return !isNaN(parseFloat(x)); })) ? out.cw.map(Number) : DEFAULTS[form].cw.slice();
     if (['left', 'center', 'right'].indexOf(out.sigAlign) < 0) out.sigAlign = 'right';
+    out.font = String(out.font || 'TH Sarabun New'); out.fontCustom = String(out.fontCustom || '');
     return out;
   }
 
   /* ---------- state ---------- */
   var S = {
-    user: null, cfg: clone(DEFAULTS), view: 'home', ym: NOW_YM, step: 1, preview: false, viewUid: '',
+    user: null, cfg: Object.assign(clone(DEFAULTS), { calc: clone(CALC_DEFAULT) }), view: 'home', ym: NOW_YM, step: 1, preview: false, viewUid: '',
     index: [], doc: null, users: [], adminTab: 'users', cfgForm: 'req', ovYm: prevYm(NOW_YM), ovRows: [],
     form: null, formErr: false, imp: { rows: [], file: '', supName: '', supPos: '', role: 'user', pwMode: 'code', pwFixed: '', result: null, busy: false, err: '' }, confirmDel: '', q: '', toast: '', loginErr: '', dirty: false
   };
@@ -76,11 +78,15 @@
     k.push(NOW_YM);
     return k.filter(function (v, i) { return k.indexOf(v) === i; }).sort().reverse();
   }
-  function monthOptions() {
-    var k = monthKeys(), y = NOW_YM;
-    for (var i = 0; i < 8; i++) { if (k.indexOf(y) < 0) k.push(y); y = prevYm(y); }
-    if (S.ym && k.indexOf(S.ym) < 0) k.push(S.ym);
-    return k.sort().reverse();
+  function fyOf(ym) { var p = parts(ym); return p.m >= 10 ? p.y + 1 : p.y; }
+  function monthSelectHtml(selected) {
+    var keys = monthKeys().concat([selected]), fy = fyOf(NOW_YM);
+    for (var f = fy - 1; f <= fy + 1; f++) for (var i = 0; i < 12; i++) { var m = ((9 + i) % 12) + 1, y = m >= 10 ? f - 1 : f; keys.push(y + '-' + pad(m)); }
+    keys = keys.filter(function (v, i) { return keys.indexOf(v) === i; }).sort();
+    var groups = {}; keys.forEach(function (k) { (groups[fyOf(k)] = groups[fyOf(k)] || []).push(k); });
+    return Object.keys(groups).sort().map(function (g) {
+      return '<optgroup label="ปีงบประมาณ ' + g + '">' + groups[g].map(function (k) { return '<option value="' + k + '"' + (k === selected ? ' selected' : '') + '>' + ymLabel(k) + '</option>'; }).join('') + '</optgroup>';
+    }).join('');
   }
 
   /* ---------- toast / loading ---------- */
@@ -143,6 +149,7 @@
   function startSession(r) {
     S.user = r.user; S.viewUid = r.user.id; S.view = 'home';
     ['req', 'sum', 'sign'].forEach(function (f) { S.cfg[f] = Object.assign({}, clone(DEFAULTS[f]), (r.cfg && r.cfg[f]) || {}); });
+    S.cfg.calc = Object.assign({}, CALC_DEFAULT, (r.cfg && r.cfg.calc) || {});
     if (r.user.role === 'admin') API.call('listUsers').then(function (u) { S.users = u; render(); }).catch(fail);
     render(); loadIndex();
   }
@@ -163,8 +170,25 @@
     tryLogin('login', { username: u, password: p });
   }
 
+  /* ---------- คำนวณชั่วโมงจากเวลาเข้า-ออก ---------- */
+  function toMin(t) { var m = /^(\d{1,2})[.:](\d{2})$/.exec(String(t || '').trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+  function calcHours(ym, day, tin, tout) {
+    var a = toMin(tin), b = toMin(tout), c = Object.assign({}, CALC_DEFAULT, S.cfg.calc || {});
+    if (a == null || b == null || b <= a || !day) return '';
+    var p = parts(ym), dow = new Date(p.y - 543, p.m - 1, Number(day)).getDay(), weekend = dow === 0 || dow === 6, span;
+    if (weekend && c.weekend === 'full') span = b - a - num(c.breakH) * 60;
+    else { var we = toMin(c.workEnd); span = b - Math.max(a, we == null ? 990 : we); }
+    span = Math.max(0, span);
+    var v = c.rounding === 'exact' ? Math.round(span / 6) / 10 : c.rounding === 'h05' ? Math.floor(span / 30) / 2 : Math.floor(span / 60);
+    return v > 0 ? String(v) : '0';
+  }
+
   /* ---------- A4 forms ---------- */
-  var FONT = "'TH Sarabun New','THSarabunNew','Sarabun',sans-serif";
+  var FONT_LIST = ['TH Sarabun New', 'Sarabun', 'Noto Sans Thai', 'Noto Serif Thai', 'Prompt', 'Kanit', 'Niramit', 'K2D', 'Krub', 'Pridi', 'Taviraj', 'Mitr'];
+  function fontStack(c) {
+    var n = String(c.fontCustom || c.font || 'TH Sarabun New').replace(/['";<>{}]/g, '');
+    return "'" + n + "','TH Sarabun New','Sarabun',sans-serif";
+  }
   function hoursSheet(base, rows, total, c) {
     var list = rows.slice(); while (list.length < c.minRows) list.push({ date: '', task: '', hours: '' });
     var rowH = c.rowH * MM, gap = c.sigGap * MM, pos = base.posLine, short = pos.split('ปฏิบัติหน้าที่')[0];
@@ -173,7 +197,7 @@
       return '<tr style="height:' + rowH + 'px"><td style="' + td + '">' + esc(r.date) + '</td><td style="' + td + ';padding:4px 8px;line-height:1.15">' + esc(r.task) + '</td><td style="' + td + '">' + esc(r.hours) + '</td></tr>';
     }).join('');
     var th = 'border:1px solid #000;padding:8px 4px;font-weight:700;text-align:center';
-    return '<div class="sheet" style="width:794px;height:1123px;box-sizing:border-box;padding:' + (c.mt * MM) + 'px ' + (c.mx * MM) + 'px 40px;background:#fff;color:#000;font-family:' + FONT + ';font-size:' + (c.fs * 4 / 3) + 'px;line-height:1.3;display:flex;flex-direction:column;overflow:hidden">' +
+    return '<div class="sheet" style="width:794px;height:1123px;box-sizing:border-box;padding:' + (c.mt * MM) + 'px ' + (c.mx * MM) + 'px 40px;background:#fff;color:#000;font-family:' + fontStack(c) + ';font-size:' + (c.fs * 4 / 3) + 'px;line-height:1.3;display:flex;flex-direction:column;overflow:hidden">' +
       '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:' + c.cw[0] + '%"><col style="width:' + c.cw[1] + '%"><col style="width:' + c.cw[2] + '%"></colgroup>' +
       '<thead><tr><th colspan="3" style="border:1px solid #000;padding:12px 8px;font-weight:700;text-align:center;line-height:1.4"><div>' + esc(c.title) + ' ' + esc(base.monthLabel) + '</div><div>' + esc(base.name) + ' ' + esc(c.posLabel) + ' ' + esc(short) + '</div></th></tr>' +
       '<tr><th style="' + th + '">' + esc(c.colDate) + '</th><th style="' + th + '">' + esc(c.colTask) + '</th><th style="' + th + '">' + esc(c.colHours) + '</th></tr></thead>' +
@@ -192,7 +216,7 @@
       return '<tr style="height:' + rowH + 'px"><td style="' + td + ';font-weight:700">' + esc(r.seq) + '</td><td style="' + td + ';padding:2px 4px;line-height:1.1">' + esc(r.name) + '</td><td style="' + td + ';padding:2px 4px;line-height:1.1">' + esc(r.pos) + '</td><td style="' + td + ';padding:2px 4px;line-height:1.1">' + esc(r.dept) + '</td><td style="' + td + '">' + esc(r.date) + '</td><td style="' + td + '">' + esc(r.tin) + '</td><td style="' + td + '">' + esc(r.tout) + '</td><td style="border:1px solid #000"></td></tr>';
     }).join('');
     var th = 'border:1px solid #000;padding:4px 2px;font-weight:700;text-align:center';
-    return '<div class="sheet" style="width:794px;height:1123px;box-sizing:border-box;padding:' + (c.mt * MM) + 'px ' + (c.mx * MM) + 'px 40px;background:#fff;color:#000;font-family:' + FONT + ';font-size:' + (c.fs * 4 / 3) + 'px;line-height:1.25;display:flex;flex-direction:column;overflow:hidden">' +
+    return '<div class="sheet" style="width:794px;height:1123px;box-sizing:border-box;padding:' + (c.mt * MM) + 'px ' + (c.mx * MM) + 'px 40px;background:#fff;color:#000;font-family:' + fontStack(c) + ';font-size:' + (c.fs * 4 / 3) + 'px;line-height:1.25;display:flex;flex-direction:column;overflow:hidden">' +
       '<div style="text-align:center;font-weight:700;font-size:1.1em;border:1px solid #000;border-bottom:0;padding:10px 8px">' + esc(c.title) + '</div>' +
       '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup>' + c.cw.map(function (w) { return '<col style="width:' + w + '%">'; }).join('') + '</colgroup>' +
       '<thead><tr><th rowspan="2" style="' + th + '">' + esc(c.colSeq) + '</th><th rowspan="2" style="' + th + '">' + esc(c.colName) + '</th><th rowspan="2" style="' + th + '">' + esc(c.colPos) + '</th><th rowspan="2" style="' + th + '">' + esc(c.colDept) + '</th><th rowspan="2" style="' + th + '">' + esc(c.colDate) + '</th><th colspan="2" style="' + th + '">' + esc(c.colTime) + '</th><th rowspan="2" style="' + th + '">' + esc(c.colSign) + '</th></tr>' +
@@ -253,7 +277,7 @@
   }
   function docHtml() {
     var ym = S.ym, m = docModel(), st = statusOf(rowFromDoc(S.doc), ym), step = S.step;
-    var opts = monthOptions().map(function (k) { return '<option value="' + k + '"' + (k === ym ? ' selected' : '') + '>' + ymLabel(k) + '</option>'; }).join('');
+    var opts = monthSelectHtml(ym);
     var u = owner();
     var tabs = ['ขอปฏิบัติงาน', 'สรุปการปฏิบัติงาน', 'ตารางลงลายมือชื่อ'].map(function (t, i) { return '<button class="tab' + (step === i + 1 ? ' on' : '') + '" data-act="step" data-step="' + (i + 1) + '"><span class="n">' + (i + 1) + '</span>' + t + '</button>'; }).join('');
     var head = '<div class="noprint row between"><div><div class="muted" style="font-size:15px">' + esc(u.name) + ' · ' + esc(u.dept) + '</div><h1 style="font-size:28px">เอกสารเบิกค่าตอบแทนนอกเวลา เดือน' + ymLabel(ym) + '</h1></div><div class="row"><label class="lbl" style="width:220px">เลือกเดือน<select class="inp" data-bind="month">' + opts + '</select></label><span style="margin-bottom:8px">' + chip(st) + '</span></div></div>' +
@@ -269,17 +293,18 @@
     if (step === 1) {
       body = '<div class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:14px"><div class="row between" style="align-items:center"><div><div style="font-size:19px;font-weight:700">รายการขอปฏิบัติงานนอกเวลา</div><div class="muted" style="font-size:14px">เลือกวันที่จากปฏิทิน และระบุรายการงาน ไม่ต้องใส่เวลา · คีย์ล่วงหน้าได้ตลอดเดือน</div></div><button class="btn btn-primary" data-act="addReq">+ เพิ่มวันที่ขอ</button></div>' +
         m.req.map(function (x) {
-          return '<div class="ecard" style="display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) 44px;gap:10px;align-items:end"><label class="lbl">วันที่ขอ <span class="muted">' + fmtDate(ym, x.e.reqDay) + '</span><input class="inp" type="date" min="' + dMin + '" max="' + dMax + '" value="' + isoOf(ym, x.e.reqDay) + '" data-bind="reqDate" data-i="' + x.i + '"></label>' +
-            '<label class="lbl">รายการ / ภาระงาน<input class="inp" type="text" value="' + esc(x.e.task) + '" data-bind="task" data-i="' + x.i + '"></label><button class="btn btn-danger" style="padding:0;width:44px" data-act="delReq" data-i="' + x.i + '" aria-label="ลบรายการ">' + TRASH + '</button></div>';
+          return '<div class="ecard erow"><label class="lbl f-date">วันที่ขอ · <span style="font-weight:500">' + fmtDate(ym, x.e.reqDay) + '</span><input class="inp" type="date" min="' + dMin + '" max="' + dMax + '" value="' + isoOf(ym, x.e.reqDay) + '" data-bind="reqDate" data-i="' + x.i + '"></label>' +
+            '<label class="lbl f-task">รายการ / ภาระงาน<input class="inp" type="text" value="' + esc(x.e.task) + '" data-bind="task" data-i="' + x.i + '"></label><button class="btn btn-danger f-btn" style="padding:0;width:44px" data-act="delReq" data-i="' + x.i + '" aria-label="ลบรายการ">' + TRASH + '</button></div>';
         }).join('') + (m.req.length ? '' : '<div class="empty">ยังไม่มีรายการในเดือนนี้ กด “เพิ่มวันที่ขอ” เพื่อเริ่มขอปฏิบัติงาน</div>') + '</div>';
     } else if (step === 2) {
       var list = m.idx.slice().sort(m.byDay);
       body = '<div class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:14px"><div class="row between" style="align-items:center"><div><div style="font-size:19px;font-weight:700">บันทึกการปฏิบัติจริง</div><div class="muted" style="font-size:14px">เปลี่ยนวันที่ เพิ่มวัน หรือทำเครื่องหมายว่าไม่ได้ปฏิบัติได้ หากทำงานนอกวันที่ขอไว้</div></div><button class="btn btn-primary" data-act="addAct">+ เพิ่มวันปฏิบัติ</button></div>' +
         list.map(function (x) {
           var e = x.e, tag = e.skip ? 'ไม่ได้ปฏิบัติ' : (!e.reqDay ? 'เพิ่มนอกวันที่ขอ' : (e.day !== e.reqDay ? 'ปฏิบัติต่างจากที่ขอ (ขอไว้ ' + fmtDate(ym, e.reqDay) + ')' : ''));
-          return '<div class="ecard" style="display:flex;flex-direction:column;gap:10px;opacity:' + (e.skip ? '.55' : '1') + '">' + (tag ? '<div><span class="chip ' + (e.skip ? 'chip-gray' : 'chip-amber') + '">' + esc(tag) + '</span></div>' : '') +
-            '<div style="display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:10px"><label class="lbl">วันที่ปฏิบัติ <span class="muted">' + (e.day ? fmtDate(ym, e.day) : '—') + '</span><input class="inp" type="date" min="' + dMin + '" max="' + dMax + '" value="' + isoOf(ym, e.day) + '" data-bind="actDate" data-i="' + x.i + '"></label><label class="lbl">รายการ / ภาระงาน<input class="inp" type="text" value="' + esc(e.task) + '" data-bind="task" data-i="' + x.i + '"></label></div>' +
-            '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end"><label class="lbl">เข้า (สแกนนิ้ว)<input class="inp" type="time" value="' + esc((e.in || '').replace('.', ':')) + '" data-bind="in" data-i="' + x.i + '"></label><label class="lbl">ออก (สแกนนิ้ว)<input class="inp" type="time" value="' + esc((e.out || '').replace('.', ':')) + '" data-bind="out" data-i="' + x.i + '"></label><label class="lbl">ชม.ที่ปฏิบัติจริง<input class="inp" type="number" min="0" step="0.5" value="' + esc(e.h) + '" data-bind="h" data-i="' + x.i + '"></label><button class="btn btn-sm btn-danger" style="white-space:nowrap" data-act="delAct" data-i="' + x.i + '">' + (e.reqDay ? (e.skip ? 'ใช้รายการนี้' : 'ไม่ได้ปฏิบัติ') : 'ลบรายการ') + '</button></div></div>';
+          var auto = calcHours(ym, e.day, e.in, e.out), hint = (auto !== '' && String(e.h) !== auto) ? '<button class="btn btn-sm" style="margin-top:2px" data-act="recalc" data-i="' + x.i + '">คำนวณใหม่ (' + auto + ' ชม.)</button>' : '';
+          return '<div class="ecard erows" style="opacity:' + (e.skip ? '.55' : '1') + '">' + (tag ? '<div><span class="chip ' + (e.skip ? 'chip-gray' : 'chip-amber') + '">' + esc(tag) + '</span></div>' : '') +
+            '<div class="erow"><label class="lbl f-date">วันที่ปฏิบัติ · <span style="font-weight:500">' + (e.day ? fmtDate(ym, e.day) : '—') + '</span><input class="inp" type="date" min="' + dMin + '" max="' + dMax + '" value="' + isoOf(ym, e.day) + '" data-bind="actDate" data-i="' + x.i + '"></label><label class="lbl f-task">รายการ / ภาระงาน<input class="inp" type="text" value="' + esc(e.task) + '" data-bind="task" data-i="' + x.i + '"></label></div>' +
+            '<div class="erow"><label class="lbl f-date">เวลาเข้า (สแกนนิ้ว)<input class="inp" type="time" value="' + esc((e.in || '').replace('.', ':')) + '" data-bind="in" data-i="' + x.i + '"></label><label class="lbl f-date">เวลาออก (สแกนนิ้ว)<input class="inp" type="time" value="' + esc((e.out || '').replace('.', ':')) + '" data-bind="out" data-i="' + x.i + '"></label><label class="lbl f-date">ชม.ที่ปฏิบัติจริง (คำนวณให้ แก้ได้)<input class="inp" type="number" min="0" step="0.5" value="' + esc(e.h) + '" data-bind="h" data-i="' + x.i + '"></label><div class="f-task" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">' + hint + '<button class="btn btn-sm btn-danger" style="margin-left:auto;white-space:nowrap" data-act="delAct" data-i="' + x.i + '">' + (e.reqDay ? (e.skip ? 'ใช้รายการนี้' : 'ไม่ได้ปฏิบัติ') : 'ลบรายการ') + '</button></div></div></div>';
         }).join('') + (list.length ? '' : '<div class="empty">ยังไม่มีรายการ กด “เพิ่มวันปฏิบัติ” หรือไปขั้นที่ 1 เพื่อขอปฏิบัติงานก่อน</div>') + '</div>';
     } else {
       var miss = m.act.filter(function (e) { return !e.in || !e.out; }).length;
@@ -413,17 +438,32 @@
   }
 
   function overviewHtml() {
-    var opts = monthOptions().map(function (k) { return '<option value="' + k + '"' + (k === S.ovYm ? ' selected' : '') + '>' + ymLabel(k) + '</option>'; }).join('');
+    var opts = monthSelectHtml(S.ovYm);
     return '<div style="display:flex;flex-direction:column;gap:16px"><label class="lbl" style="width:240px">เดือน<select class="inp" data-bind="ovYm">' + opts + '</select></label><div class="card" style="overflow-x:auto"><table class="tbl"><thead><tr><th>ชื่อ-นามสกุล</th><th>วันที่ปฏิบัติ</th><th>ชม.จริง</th><th>สถานะ</th><th></th></tr></thead><tbody>' +
       S.ovRows.map(function (o) { return '<tr><td style="font-weight:600">' + esc(o.name) + '</td><td>' + o.actCount + '</td><td>' + (fmt(num(o.hours)) || '—') + '</td><td>' + chip(statusOf(o, S.ovYm)) + '</td><td style="text-align:right"><button class="btn btn-sm" data-act="ovOpen" data-uid="' + esc(o.uid) + '">เปิดเอกสาร</button></td></tr>'; }).join('') + '</tbody></table></div></div>';
   }
+  function cfgTabs() {
+    var f = S.cfgForm;
+    return [['req', 'ขอปฏิบัติงาน'], ['sum', 'สรุปการปฏิบัติงาน'], ['sign', 'ตารางลงลายมือชื่อ'], ['calc', 'คำนวณชั่วโมง']].map(function (x, i) { return '<button class="tab' + (f === x[0] ? ' on' : '') + '" data-act="cfgTab" data-f="' + x[0] + '"><span class="n">' + (i + 1) + '</span>' + x[1] + '</button>'; }).join('');
+  }
+  function calcHtml() {
+    var c = Object.assign({}, CALC_DEFAULT, S.cfg.calc || {});
+    function sel(k, opts) { return '<select class="inp" data-bind="calcf" data-k="' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(c[k]) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
+    return '<div class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:14px;max-width:760px"><div><div style="font-size:19px;font-weight:700">เกณฑ์คำนวณ ชม.ที่ปฏิบัติจริง</div><div class="muted" style="font-size:14px">ระบบคำนวณจากเวลาเข้า–ออกที่กรอก (ผู้ใช้แก้ตัวเลขเองได้เสมอ) ใช้กับทุกคนทันที ค่าเริ่มต้นตั้งตามรูปแบบที่ใช้ในไฟล์ตัวอย่าง ควรตรวจกับระเบียบของหน่วยงาน</div></div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 18px"><label class="lbl">เวลาเลิกงานปกติ (วันทำการนับเฉพาะเวลาหลังจากนี้)<input class="inp" type="time" value="' + esc(c.workEnd) + '" data-bind="calcf" data-k="workEnd"></label>' +
+      '<label class="lbl">การปัดเศษ' + sel('rounding', [['h1', 'ปัดลงเป็นชั่วโมงเต็ม'], ['h05', 'ปัดลงเป็นครึ่งชั่วโมง'], ['exact', 'ไม่ปัด (ทศนิยม 1 ตำแหน่ง)']]) + '</label>' +
+      '<label class="lbl">เสาร์-อาทิตย์' + sel('weekend', [['full', 'นับทั้งช่วงเวลาเข้า–ออก'], ['weekday', 'นับเฉพาะหลังเวลาเลิกงาน เหมือนวันทำการ']]) + '</label>' +
+      '<label class="lbl">หักพักกลางวันวันเสาร์-อาทิตย์ (ชม.)<input class="inp" type="number" min="0" step="0.5" value="' + esc(c.breakH) + '" data-bind="calcf" data-k="breakH"></label></div>' +
+      '<div class="muted" style="font-size:14px">วันหยุดนักขัตฤกษ์ระบบไม่ทราบ ให้แก้ตัวเลขชั่วโมงในหน้าสรุปด้วยตนเอง</div></div>';
+  }
   function settingsHtml() {
+    if (S.cfgForm === 'calc') return '<div style="display:flex;flex-direction:column;gap:16px"><div class="row">' + cfgTabs() + '</div>' + calcHtml() + '</div>';
     var f = S.cfgForm, c = effCfg(f), raw = S.cfg[f];
-    function ct(k, n) { return '<button class="tab' + (f === k ? ' on' : '') + '" data-act="cfgTab" data-f="' + k + '"><span class="n">' + (k === 'req' ? 1 : k === 'sum' ? 2 : 3) + '</span>' + n + '</button>'; }
     var texts = (f === 'sign' ? SIGN_TEXT : HOURS_TEXT).map(function (t) { return '<label class="lbl">' + t[1] + '<input class="inp" type="text" value="' + esc(raw[t[0]] != null ? raw[t[0]] : c[t[0]]) + '" data-bind="cfgText" data-k="' + t[0] + '"></label>'; }).join('');
     var nums = NUM_KEYS.map(function (k) { var r = RANGE[k]; return '<label class="lbl">' + NUM_LABEL[k] + '<input class="inp" type="number" min="' + r[0] + '" max="' + r[1] + '" step="' + r[2] + '" value="' + esc(raw[k] != null ? raw[k] : c[k]) + '" data-bind="cfgNum" data-k="' + k + '"></label>'; }).join('');
-    return '<div style="display:flex;flex-direction:column;gap:16px"><div class="row">' + ct('req', 'ขอปฏิบัติงาน') + ct('sum', 'สรุปการปฏิบัติงาน') + ct('sign', 'ตารางลงลายมือชื่อ') + '</div><div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">' +
+    return '<div style="display:flex;flex-direction:column;gap:16px"><div class="row">' + cfgTabs() + '</div><div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">' +
       '<div style="flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:16px"><div class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:14px"><div style="font-size:19px;font-weight:700">ข้อความและชื่อในเอกสาร</div>' + texts + '</div>' +
+      '<div class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:14px"><div><div style="font-size:19px;font-weight:700">ฟอนต์ของเอกสารนี้</div><div class="muted" style="font-size:14px">TH Sarabun New ต้องมีฟอนต์ติดตั้งในเครื่องที่ใช้พิมพ์ (หรือใส่ไฟล์ใน fonts/) · ฟอนต์อื่นโหลดจาก Google Fonts ต้องต่ออินเทอร์เน็ต · เปลี่ยนฟอนต์แล้วอาจต้องปรับขนาดตัวอักษร</div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 16px"><label class="lbl">เลือกฟอนต์<select class="inp" data-bind="cfgFont">' + FONT_LIST.map(function (n) { return '<option value="' + n + '"' + (c.font === n ? ' selected' : '') + ' style="font-family:\'' + n + '\'">' + n + '</option>'; }).join('') + '</select></label><label class="lbl">หรือพิมพ์ชื่อฟอนต์อื่นที่ติดตั้งในเครื่อง (ถ้ากรอก จะใช้ช่องนี้แทน)<input class="inp" type="text" value="' + esc(c.fontCustom) + '" data-bind="cfgText" data-k="fontCustom"></label></div></div>' +
       '<div class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:14px"><div><div style="font-size:19px;font-weight:700">จัดหน้ากระดาษและเลเอาต์</div><div class="muted" style="font-size:14px">กระดาษ A4 แนวตั้ง · ปรับแล้วใช้กับทุกคนทันที ดูผลที่ตัวอย่างด้านขวา</div><div style="font-size:15px;margin-top:6px;padding:10px 12px;background:#F4F2EE;border-radius:8px"><strong>ความกว้างคอลัมน์:</strong> ลากเส้นแบ่งคอลัมน์ในตัวอย่างด้วยเมาส์ (หรือโฟกัสเส้นแล้วกดลูกศรซ้าย/ขวา)<div id="cwText" style="color:#4A4E5C;margin-top:2px"></div></div></div>' +
       '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px">' + nums + '<label class="lbl">ตำแหน่งบล็อกลายเซ็น<select class="inp" data-bind="cfgAlign"><option value="left"' + (c.sigAlign === 'left' ? ' selected' : '') + '>ชิดซ้าย</option><option value="center"' + (c.sigAlign === 'center' ? ' selected' : '') + '>กึ่งกลาง</option><option value="right"' + (c.sigAlign === 'right' ? ' selected' : '') + '>ชิดขวา</option></select></label></div>' +
       '<div class="row"><button class="btn" data-act="resetCfg">คืนค่าเริ่มต้นของแบบนี้</button></div></div></div>' +
@@ -513,6 +553,7 @@
       case 'preview': S.preview = !S.preview; render(); break;
       case 'print': try { window.print(); } catch (e) {} break;
       case 'toggleSent': mutDoc(function (d) { d.sent = !d.sent; }); flash(S.doc.sent ? 'บันทึกประวัติ: ส่งเอกสารเดือน' + ymLabel(S.ym) + ' แล้ว' : 'ยกเลิกสถานะส่งเอกสาร'); render(); break;
+      case 'recalc': mutDoc(function (d) { var e = d.entries[i]; e.h = calcHours(S.ym, e.day, e.in, e.out); }); render(); break;
       case 'addReq': mutDoc(function (d) { var nd = nextDay('reqDay'); d.entries.push({ reqDay: nd, day: nd, task: '', in: '', out: '', h: '', skip: false }); }); render(); break;
       case 'addAct': mutDoc(function (d) { var nd = nextDay('day'); d.entries.push({ reqDay: '', day: nd, task: '', in: '', out: '', h: '', skip: false }); }); render(); break;
       case 'delReq': mutDoc(function (d) { var e = d.entries[i]; if (num(e.h) > 0 || e.in || e.out) e.reqDay = ''; else d.entries.splice(i, 1); }); render(); break;
@@ -539,7 +580,16 @@
     var t = ev.target, b = t.getAttribute && t.getAttribute('data-bind'); if (!b) return;
     var i = Number(t.getAttribute('data-i')), k = t.getAttribute('data-k');
     if (b === 'task') mutDoc(function (d) { d.entries[i].task = t.value; });
-    else if (b === 'in' || b === 'out') mutDoc(function (d) { d.entries[i][b] = t.value.replace(':', '.'); });
+    else if (b === 'in' || b === 'out') {
+      var oh = '';
+      mutDoc(function (d) {
+        var e = d.entries[i], prev = calcHours(S.ym, e.day, e.in, e.out);
+        e[b] = t.value.replace(':', '.');
+        var now = calcHours(S.ym, e.day, e.in, e.out);
+        if (now !== '' && (e.h === '' || String(e.h) === prev)) e.h = now; oh = e.h;
+      });
+      var hi = document.querySelector('input[data-bind=h][data-i="' + i + '"]'); if (hi) hi.value = oh;
+    }
     else if (b === 'h') mutDoc(function (d) { d.entries[i].h = t.value; });
     else if (b === 'uf') S.form[k] = t.value;
     else if (b === 'impf') { S.imp[k] = t.value; if (k === 'supName' || k === 'supPos' || k === 'pwFixed') { var pos = t.selectionStart; render(); var el2 = document.querySelector('[data-bind=impf][data-k=' + k + ']'); if (el2) { el2.focus(); try { el2.setSelectionRange(pos, pos); } catch (e) {} } } }
@@ -551,7 +601,7 @@
     var t = ev.target, b = t.getAttribute && t.getAttribute('data-bind'); if (!b) return;
     var i = Number(t.getAttribute('data-i'));
     if (b === 'reqDate') { var nd = dayFromIso(S.ym, t.value); if (!nd) { render(); return; } mutDoc(function (d) { var e = d.entries[i]; if (!e.day || e.day === e.reqDay) e.day = nd; e.reqDay = nd; sortEntries(); }); render(); }
-    else if (b === 'actDate') { var nd2 = dayFromIso(S.ym, t.value); if (!nd2) { render(); return; } mutDoc(function (d) { d.entries[i].day = nd2; sortEntries(); }); render(); }
+    else if (b === 'actDate') { var nd2 = dayFromIso(S.ym, t.value); if (!nd2) { render(); return; } mutDoc(function (d) { var e = d.entries[i], prev = calcHours(S.ym, e.day, e.in, e.out); e.day = nd2; var now = calcHours(S.ym, e.day, e.in, e.out); if (now !== '' && (e.h === '' || String(e.h) === prev)) e.h = now; sortEntries(); }); render(); }
     else if (b === 'viewUid') { S.viewUid = t.value; S.index = []; S.doc = null; loadIndex(); }
     else if (b === 'month') { flushSave(); openMonth(t.value); }
     else if (b === 'ovYm') { S.ovYm = t.value; loadOverview(); }
@@ -559,6 +609,8 @@
     else if (b === 'impFile') impLoad(t.files && t.files[0]);
     else if (b === 'impf') { S.imp[t.getAttribute('data-k')] = t.value; render(); }
     else if (b === 'uactive') S.form.active = t.checked;
+    else if (b === 'cfgFont') { S.cfg[S.cfgForm].font = t.value; refreshCfgPreview(); scheduleCfgSave(S.cfgForm); }
+    else if (b === 'calcf') { S.cfg.calc[t.getAttribute('data-k')] = t.value; clearTimeout(cfgTimer); cfgTimer = setTimeout(function () { API.call('saveConfig', { form: 'calc', cfg: S.cfg.calc }).then(function () { flash('บันทึกเกณฑ์คำนวณแล้ว'); }).catch(fail); }, 700); }
     else if (b === 'cfgAlign') { S.cfg[S.cfgForm].sigAlign = t.value; refreshCfgPreview(); scheduleCfgSave(S.cfgForm); }
   });
 

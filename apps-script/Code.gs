@@ -253,7 +253,7 @@ function getOverview_(ym) {
   });
 }
 function saveConfig_(form, cfg) {
-  if (['req', 'sum', 'sign'].indexOf(form) < 0) fail_('ชื่อแบบฟอร์มไม่ถูกต้อง', 'error');
+  if (['req', 'sum', 'sign', 'calc'].indexOf(form) < 0) fail_('ชื่อแบบฟอร์มไม่ถูกต้อง', 'error');
   var s = sheet_(CONFIG_SHEET, ['form', 'json']), f = readAll_(s, ['form', 'json']).filter(function (r) { return r.form === form; })[0];
   var row = [form, JSON.stringify(cfg || {})];
   if (f) s.getRange(f._row, 1, 1, 2).setValues([row]); else s.getRange(s.getLastRow() + 1, 1, 1, 2).setValues([row]);

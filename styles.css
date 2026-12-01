@@ -60,3 +60,9 @@ h1{margin:0;font-size:30px;font-weight:700;line-height:1.2}
   .wrap{padding:0 !important;max-width:none !important}
   .pv{zoom:1 !important;padding:0 !important;background:#fff !important}
 }
+
+.erows{display:flex;flex-direction:column;gap:12px}
+.erow{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:flex-end}
+.erow .f-date{flex:0 0 200px;width:200px}
+.erow .f-task{flex:1 1 260px;min-width:0}
+.erow .f-btn{flex:0 0 44px;height:44px}
