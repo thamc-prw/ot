@@ -5,7 +5,7 @@ window.APP_CONFIG = {
   DEMO_MODE: false,
 
   // URL ของ Web App ที่ได้จากการ Deploy Apps Script (ลงท้ายด้วย /exec)
-  API_URL: "https://script.google.com/macros/s/AKfycby5nn8CiCy800b0JS2Fc5dgKLXdXuRKc63vsQzxtjPbYtR9m413a1JUH1ZRPs2cagVAHQ/exec",
+  API_URL: "",
 
 
   ORG_NAME: "ฝ่ายการเงินและบัญชี · ศูนย์การแพทย์ธรรมศาสตร์"

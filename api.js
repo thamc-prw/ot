@@ -30,27 +30,8 @@
 
   /* ---------------- demo (localStorage) ---------------- */
   var KEY = 'ot_demo_db_v2';
-  function E(day, task, tin, tout, h) { return { reqDay: String(day), day: String(day), task: task, in: tin, out: tout, h: h, skip: false }; }
   function seed() {
-    var sup = { supName: 'นางสาวสุพัตรา มั่นที่สุด', supPos: 'รักษาการในตำแหน่งผู้จัดการฝ่ายการเงินและบัญชี' };
-    function U(o) { return Object.assign({}, o, sup); }
-    var users = [
-      U({ id: 'u1', username: 'sawarin', name: 'นายสวรินทร์  ศรีเกษ', position: 'นักตรวจสอบภายใน', acting: 'นักวิชาการพัสดุ', dept: 'แผนกจัดซื้อและคลังพัสดุ', role: 'user', active: true }),
-      U({ id: 'u2', username: 'admin', name: 'นางสาวตัวอย่าง รักงาน', position: 'นักวิชาการการเงินและบัญชี', acting: '', dept: 'ฝ่ายการเงินและบัญชี', role: 'admin', active: true }),
-      U({ id: 'u3', username: 'somchai', name: 'นายตัวอย่าง ใจดี', position: 'เจ้าพนักงานพัสดุ', acting: '', dept: 'แผนกจัดซื้อและคลังพัสดุ', role: 'user', active: true })
-    ];
-    var docs = {
-      'u1|2569-10': { sent: true, entries: [
-        E(1, 'กระทบยอดตรวจนับคลังเวชภัณฑ์', '09.13', '20.01', '3'),
-        E(2, 'กระทบยอดคลังเวชภัณฑ์', '07.39', '22.02', '5'),
-        E(9, 'ตรวจสอบรายการ consignment ปีงบประมาณ 2569', '07.35', '18.08', '1')] },
-      'u1|2569-11': { sent: false, entries: [
-        E(7, 'จัดทำข้อมูลครุภัณฑ์การแพทย์เข้าระบบงานเครื่องมือแพทย์ รพธ.', '', '', ''),
-        E(8, 'จัดทำข้อมูลครุภัณฑ์การแพทย์เข้าระบบงานเครื่องมือแพทย์ รพธ.', '', '', '')] }
-    };
-    var index = [];
-    Object.keys(docs).forEach(function (k) { var p = k.split('|'); index.push(indexRow(p[0], p[1], docs[k].entries, docs[k].sent)); });
-    return { users: users, docs: docs, index: index, cfg: {} };
+    return { users: [{ id: 'u1', username: 'admin', name: 'ผู้ดูแลระบบ', position: 'ผู้ดูแลระบบ', acting: '', dept: '', supName: '', supPos: '', role: 'admin', active: true }], docs: {}, index: [], cfg: {} };
   }
   function load() { try { var s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) {} var d = seed(); save(d); return d; }
   function save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
@@ -102,6 +83,16 @@
           return Object.assign({ uid: x.id, name: x.name, ym: p.ym }, r);
         });
       case 'changePassword': return { ok: true };
+      case 'importUsers':
+        if (!isAdmin) throw Object.assign(new Error('ไม่มีสิทธิ์'), { code: 'forbidden' });
+        var done = 0; p.users.forEach(function (nu, i) {
+          delete nu.password;
+          var ex = db.users.filter(function (x) { return x.username === nu.username; })[0];
+          if (ex) db.users = db.users.map(function (x) { return x === ex ? Object.assign({}, nu, { id: ex.id }) : x; });
+          else { nu.id = 'u' + Date.now() + '_' + i; db.users.push(nu); }
+          done++;
+        });
+        save(db); return { done: done, errors: [] };
       case 'saveConfig':
         if (!isAdmin) throw Object.assign(new Error('ไม่มีสิทธิ์'), { code: 'forbidden' });
         db.cfg[p.form] = p.cfg; save(db); return { ok: true };

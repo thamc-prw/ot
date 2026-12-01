@@ -52,7 +52,7 @@
   var S = {
     user: null, cfg: clone(DEFAULTS), view: 'home', ym: NOW_YM, step: 1, preview: false, viewUid: '',
     index: [], doc: null, users: [], adminTab: 'users', cfgForm: 'req', ovYm: prevYm(NOW_YM), ovRows: [],
-    form: null, formErr: false, confirmDel: '', q: '', toast: '', loginErr: '', dirty: false
+    form: null, formErr: false, imp: { rows: [], file: '', supName: '', supPos: '', role: 'user', pwMode: 'code', pwFixed: '', result: null, busy: false, err: '' }, confirmDel: '', q: '', toast: '', loginErr: '', dirty: false
   };
   var $app = document.getElementById('app');
 
@@ -202,8 +202,8 @@
       '<div><div>' + esc(c.cert) + '</div><div style="margin-top:26px;white-space:pre">' + esc(c.sigWorker) + ' :………………………………………………………</div><div>(' + esc(base.name) + ')</div><div style="line-height:1.2">' + esc(base.posLine) + '</div></div>' +
       '<div><div style="white-space:pre">' + esc(c.sigSup) + ' :………………….……………………………………</div><div>(' + esc(base.supName) + ')</div><div style="line-height:1.2">' + esc(base.supPos) + '</div></div></div></div>';
   }
-  var SAMPLE_BASE = { monthLabel: 'ตุลาคม 2569', name: 'นายสวรินทร์  ศรีเกษ', posLine: 'นักตรวจสอบภายในปฏิบัติหน้าที่นักวิชาการพัสดุ', dept: 'แผนกจัดซื้อและคลังพัสดุ', supName: 'นางสาวสุพัตรา มั่นที่สุด', supPos: 'รักษาการในตำแหน่งผู้จัดการฝ่ายการเงินและบัญชี' };
-  var SAMPLE_ROWS = [['1 ต.ค. 69', 'กระทบยอดตรวจนับคลังเวชภัณฑ์', '3', '09.13', '20.01'], ['2 ต.ค. 69', 'กระทบยอดคลังเวชภัณฑ์', '5', '07.39', '22.02'], ['9 ต.ค. 69', 'ตรวจสอบรายการ consignment ปีงบประมาณ 2569', '1', '07.35', '18.08']];
+  var SAMPLE_BASE = { monthLabel: 'เดือน ปี', name: 'ชื่อ-นามสกุลผู้ปฏิบัติงาน', posLine: 'ตำแหน่ง', dept: 'หน่วยงาน', supName: 'ชื่อหัวหน้างาน', supPos: 'ตำแหน่งหัวหน้างาน' };
+  var SAMPLE_ROWS = [];
 
   /* ---------- views ---------- */
   function owner() { return (S.users.filter(function (u) { return u.id === S.viewUid; })[0]) || S.user; }
@@ -270,7 +270,7 @@
       body = '<div class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:14px"><div class="row between" style="align-items:center"><div><div style="font-size:19px;font-weight:700">รายการขอปฏิบัติงานนอกเวลา</div><div class="muted" style="font-size:14px">เลือกวันที่จากปฏิทิน และระบุรายการงาน ไม่ต้องใส่เวลา · คีย์ล่วงหน้าได้ตลอดเดือน</div></div><button class="btn btn-primary" data-act="addReq">+ เพิ่มวันที่ขอ</button></div>' +
         m.req.map(function (x) {
           return '<div class="ecard" style="display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) 44px;gap:10px;align-items:end"><label class="lbl">วันที่ขอ <span class="muted">' + fmtDate(ym, x.e.reqDay) + '</span><input class="inp" type="date" min="' + dMin + '" max="' + dMax + '" value="' + isoOf(ym, x.e.reqDay) + '" data-bind="reqDate" data-i="' + x.i + '"></label>' +
-            '<label class="lbl">รายการ / ภาระงาน<input class="inp" type="text" value="' + esc(x.e.task) + '" data-bind="task" data-i="' + x.i + '" placeholder="เช่น กระทบยอดตรวจนับคลังเวชภัณฑ์"></label><button class="btn btn-danger" style="padding:0;width:44px" data-act="delReq" data-i="' + x.i + '" aria-label="ลบรายการ">' + TRASH + '</button></div>';
+            '<label class="lbl">รายการ / ภาระงาน<input class="inp" type="text" value="' + esc(x.e.task) + '" data-bind="task" data-i="' + x.i + '"></label><button class="btn btn-danger" style="padding:0;width:44px" data-act="delReq" data-i="' + x.i + '" aria-label="ลบรายการ">' + TRASH + '</button></div>';
         }).join('') + (m.req.length ? '' : '<div class="empty">ยังไม่มีรายการในเดือนนี้ กด “เพิ่มวันที่ขอ” เพื่อเริ่มขอปฏิบัติงาน</div>') + '</div>';
     } else if (step === 2) {
       var list = m.idx.slice().sort(m.byDay);
@@ -309,8 +309,8 @@
   function adminHtml() {
     var t = S.adminTab;
     function tab(k, n) { return '<button class="tab' + (t === k ? ' on' : '') + '" data-act="aTab" data-tab="' + k + '">' + n + '</button>'; }
-    return '<section style="display:flex;flex-direction:column;gap:18px"><div class="row between"><div><h1>ผู้ดูแลระบบ</h1><p class="muted" style="margin:6px 0 0">จัดการยูสเซอร์ ดูภาพรวมรายเดือน และตั้งค่ารูปแบบเอกสารที่ทุกคนใช้ร่วมกัน</p></div><div class="row">' + tab('users', 'จัดการยูสเซอร์') + tab('ov', 'ภาพรวมรายเดือน') + tab('doc', 'ตั้งค่าเอกสาร') + '</div></div>' +
-      (t === 'users' ? usersHtml() : t === 'ov' ? overviewHtml() : settingsHtml()) + '</section>';
+    return '<section style="display:flex;flex-direction:column;gap:18px"><div class="row between"><div><h1>ผู้ดูแลระบบ</h1><p class="muted" style="margin:6px 0 0">จัดการยูสเซอร์ ดูภาพรวมรายเดือน และตั้งค่ารูปแบบเอกสารที่ทุกคนใช้ร่วมกัน</p></div><div class="row">' + tab('users', 'จัดการยูสเซอร์') + tab('ov', 'ภาพรวมรายเดือน') + tab('imp', 'นำเข้าพนักงาน') + tab('doc', 'ตั้งค่าเอกสาร') + '</div></div>' +
+      (t === 'users' ? usersHtml() : t === 'ov' ? overviewHtml() : t === 'imp' ? importHtml() : settingsHtml()) + '</section>';
   }
   var FIELDS = [['username', 'ชื่อผู้ใช้ (ใช้เข้าสู่ระบบ)'], ['name', 'ชื่อ-นามสกุล (พร้อมคำนำหน้า)'], ['position', 'ตำแหน่ง'], ['acting', 'ปฏิบัติหน้าที่ (ถ้ามี)'], ['dept', 'หน่วยงาน / แผนก'], ['supName', 'ชื่อหัวหน้างาน'], ['supPos', 'ตำแหน่งหัวหน้างาน']];
   function usersHtml() {
@@ -332,6 +332,86 @@
         return '<tr><td><div style="font-weight:600">' + esc(u.name) + '</div><div class="muted" style="font-size:13px">' + esc(u.username) + '</div></td><td><div>' + esc(posLine(u)) + '</div><div class="muted" style="font-size:13px">' + esc(u.dept) + '</div></td><td>' + esc(u.supName) + '</td><td><span class="chip ' + (u.role === 'admin' ? 'chip-blue' : 'chip-gray') + '">' + (u.role === 'admin' ? 'ผู้ดูแลระบบ' : 'ผู้ใช้ทั่วไป') + '</span></td><td><span class="chip ' + (u.active ? 'chip-green' : 'chip-gray') + '">' + (u.active ? 'ใช้งาน' : 'ปิดใช้งาน') + '</span></td><td style="text-align:right;white-space:nowrap">' + ctl + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="muted" style="margin:0;font-size:14px">เมื่อลบยูสเซอร์ ระบบเก็บแท็บข้อมูลรายคนไว้เป็นหลักฐาน และถอดสิทธิ์เข้าใช้งานเท่านั้น</p></div>';
   }
+  /* ---------- นำเข้าพนักงานจาก Excel ---------- */
+  var IMP_HEAD = ['Employee Code', 'First Name', 'Last Name', 'Job Title', 'Position', 'Department'];
+  var IMP_ALIAS = { code: ['employeecode', 'รหัสพนักงาน', 'รหัส'], first: ['firstname', 'ชื่อ'], last: ['lastname', 'นามสกุล'], job: ['jobtitle', 'ตำแหน่ง'], pos: ['position'], dept: ['department', 'หน่วยงาน', 'แผนก'] };
+  function normH(h) { return String(h == null ? '' : h).toLowerCase().replace(/[\s_]/g, ''); }
+  function parseSheetRows(aoa) {
+    if (!aoa.length) return [];
+    var head = aoa[0].map(normH), col = {};
+    Object.keys(IMP_ALIAS).forEach(function (k) { col[k] = head.findIndex(function (h) { return IMP_ALIAS[k].indexOf(h) >= 0; }); });
+    if (col.code < 0 || col.first < 0) throw new Error('ไม่พบหัวคอลัมน์ Employee Code / First Name ให้ใช้ไฟล์ตามเทมเพลต');
+    function g(r, k) { return col[k] >= 0 && r[col[k]] != null ? String(r[col[k]]).trim() : ''; }
+    return aoa.slice(1).filter(function (r) { return r.some(function (c) { return String(c == null ? '' : c).trim() !== ''; }); }).map(function (r) {
+      return { code: g(r, 'code'), first: g(r, 'first'), last: g(r, 'last'), job: g(r, 'job'), pos: g(r, 'pos'), dept: g(r, 'dept') };
+    });
+  }
+  function impPlan() {
+    var I = S.imp, seen = {};
+    return I.rows.map(function (r) {
+      var username = r.code.toLowerCase(), name = (r.first + ' ' + r.last).trim(), err = '', ex = S.users.filter(function (u) { return String(u.username).toLowerCase() === username; })[0];
+      if (!username || !name) err = 'ไม่มีรหัสพนักงานหรือชื่อ';
+      else if (!/^[a-z0-9._-]{3,30}$/.test(username)) err = 'รหัสใช้ได้เฉพาะ a-z 0-9 . _ - (3-30 ตัว)';
+      else if (seen[username]) err = 'รหัสซ้ำในไฟล์';
+      var pw = I.pwMode === 'code' ? r.code : I.pwFixed;
+      if (!err && !ex && pw.length < 6) err = 'รหัสผ่านเริ่มต้นสั้นกว่า 6 ตัว';
+      seen[username] = 1;
+      var user = null;
+      if (!err) {
+        user = ex ? Object.assign(clone(ex), { name: name, position: r.job || ex.position, dept: r.dept || ex.dept }) :
+          { id: '', username: username, password: pw, name: name, position: r.job, acting: '', dept: r.dept, supName: I.supName, supPos: I.supPos, role: I.role, active: true };
+      }
+      return { r: r, name: name, username: username, status: err ? 'err' : ex ? 'upd' : 'new', err: err, user: user };
+    });
+  }
+  function importHtml() {
+    var I = S.imp, plan = impPlan(), nNew = plan.filter(function (p) { return p.status === 'new'; }).length, nUpd = plan.filter(function (p) { return p.status === 'upd'; }).length, nErr = plan.filter(function (p) { return p.status === 'err'; }).length;
+    var chipOf = { new: '<span class="chip chip-green">เพิ่มใหม่</span>', upd: '<span class="chip chip-blue">อัปเดต</span>', err: '<span class="chip chip-gray">ข้าม</span>' };
+    var res = I.result ? '<div class="alert alert-ok" role="status">นำเข้าเสร็จ: สำเร็จ ' + I.result.done + ' รายการ' + (I.result.errors.length ? ' · ไม่สำเร็จ ' + I.result.errors.length + ' รายการ (' + I.result.errors.map(function (e) { return esc(e.username + ': ' + e.message); }).join('; ') + ')' : '') + '</div>' : '';
+    return '<div style="display:flex;flex-direction:column;gap:16px;max-width:1000px">' + res +
+      '<div class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:14px"><div class="row between" style="align-items:center"><div><div style="font-size:19px;font-weight:700">นำเข้าข้อมูลพนักงานจากไฟล์ Excel</div><div class="muted" style="font-size:14px">คอลัมน์: ' + IMP_HEAD.join(' · ') + ' · รหัสพนักงานใช้เป็นชื่อผู้ใช้ · Job Title → ตำแหน่ง · Department → หน่วยงาน (คอลัมน์ Position ภาษาอังกฤษไม่ถูกนำเข้า)</div></div><button class="btn" data-act="impTemplate">ดาวน์โหลดเทมเพลต .xlsx</button></div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 18px"><label class="lbl">เลือกไฟล์ (.xlsx / .xls / .csv)<input class="inp" type="file" accept=".xlsx,.xls,.csv" data-bind="impFile"></label>' +
+      '<label class="lbl">ชื่อหัวหน้างาน (ใช้กับผู้ที่เพิ่มใหม่ทุกคน)<input class="inp" type="text" value="' + esc(I.supName) + '" data-bind="impf" data-k="supName"></label><label class="lbl">ตำแหน่งหัวหน้างาน<input class="inp" type="text" value="' + esc(I.supPos) + '" data-bind="impf" data-k="supPos"></label>' +
+      '<label class="lbl">บทบาทของผู้ที่เพิ่มใหม่<select class="inp" data-bind="impf" data-k="role"><option value="user"' + (I.role === 'user' ? ' selected' : '') + '>ผู้ใช้ทั่วไป</option><option value="admin"' + (I.role === 'admin' ? ' selected' : '') + '>ผู้ดูแลระบบ</option></select></label>' +
+      '<label class="lbl">รหัสผ่านเริ่มต้น<select class="inp" data-bind="impf" data-k="pwMode"><option value="code"' + (I.pwMode === 'code' ? ' selected' : '') + '>ใช้รหัสพนักงาน</option><option value="fixed"' + (I.pwMode === 'fixed' ? ' selected' : '') + '>กำหนดรหัสเดียวกันทุกคน</option></select></label>' +
+      (I.pwMode === 'fixed' ? '<label class="lbl">รหัสผ่านเริ่มต้น (6 ตัวขึ้นไป)<input class="inp" type="text" value="' + esc(I.pwFixed) + '" data-bind="impf" data-k="pwFixed"></label>' : '') + '</div>' +
+      '<div class="muted" style="font-size:14px">รหัสพนักงานที่มีอยู่แล้วจะถูกอัปเดตชื่อ/ตำแหน่ง/หน่วยงานเท่านั้น ไม่เปลี่ยนรหัสผ่านและไม่แตะข้อมูลเอกสาร · พนักงานควรเปลี่ยนรหัสผ่านเองหลังเข้าระบบครั้งแรก</div>' +
+      (I.err ? '<div class="alert alert-bad" role="alert">' + esc(I.err) + '</div>' : '') + '</div>' +
+      (plan.length ? '<div class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:12px"><div class="row between" style="align-items:center"><div style="font-size:17px;font-weight:700">ตัวอย่างก่อนนำเข้า · ไฟล์ ' + esc(I.file) + ' · เพิ่มใหม่ ' + nNew + ' · อัปเดต ' + nUpd + ' · ข้าม ' + nErr + '</div><button class="btn btn-primary" data-act="impRun"' + ((nNew + nUpd === 0 || I.busy) ? ' disabled' : '') + '>' + (I.busy ? 'กำลังนำเข้า...' : 'นำเข้า ' + (nNew + nUpd) + ' รายการ') + '</button></div>' +
+        '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>สถานะ</th><th>รหัสพนักงาน (ชื่อผู้ใช้)</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>หน่วยงาน</th></tr></thead><tbody>' +
+        plan.map(function (p) { return '<tr><td>' + chipOf[p.status] + (p.err ? ' <span class="muted" style="font-size:13px">' + esc(p.err) + '</span>' : '') + '</td><td>' + esc(p.r.code) + '</td><td>' + esc(p.name) + '</td><td>' + esc(p.r.job) + '</td><td>' + esc(p.r.dept) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' : '') + '</div>';
+  }
+  function impTemplate() {
+    if (!window.XLSX) { flash('โหลดไลบรารี Excel ไม่สำเร็จ'); return; }
+    var aoa = [IMP_HEAD, ['10000001', 'นายตัวอย่าง', 'นามสกุลตัวอย่าง', 'ตำแหน่งตัวอย่าง', 'Position', 'หน่วยงานตัวอย่าง'], ['10000002', 'นางสาวตัวอย่าง', 'นามสกุลตัวอย่าง', 'ตำแหน่งตัวอย่าง', 'Position', 'หน่วยงานตัวอย่าง']];
+    var ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{ wch: 16 }, { wch: 18 }, { wch: 20 }, { wch: 24 }, { wch: 18 }, { wch: 24 }];
+    for (var r = 1; r <= 2; r++) ws['A' + (r + 1)].t = 's';
+    var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Sheet1'); XLSX.writeFile(wb, 'employee_template.xlsx');
+  }
+  function impLoad(file) {
+    var I = S.imp; I.err = ''; I.result = null; I.rows = []; I.file = file ? file.name : '';
+    if (!file) { render(); return; }
+    if (!window.XLSX) { I.err = 'โหลดไลบรารี Excel ไม่สำเร็จ'; render(); return; }
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var wb = XLSX.read(fr.result, { type: 'array' }), ws = wb.Sheets[wb.SheetNames[0]];
+        I.rows = parseSheetRows(XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }));
+        if (!I.rows.length) I.err = 'ไม่พบข้อมูลพนักงานในไฟล์';
+      } catch (e) { I.err = e.message || 'อ่านไฟล์ไม่สำเร็จ'; }
+      render();
+    };
+    fr.readAsArrayBuffer(file);
+  }
+  function impRun() {
+    var I = S.imp, users = impPlan().filter(function (p) { return p.user; }).map(function (p) { return p.user; });
+    if (!users.length) return;
+    I.busy = true; render();
+    API.call('importUsers', { users: users }).then(function (r) {
+      I.result = r; I.rows = []; I.file = ''; I.busy = false; return API.call('listUsers');
+    }).then(function (u) { S.users = u; render(); }).catch(function (e) { I.busy = false; I.err = e.message; render(); });
+  }
+
   function overviewHtml() {
     var opts = monthOptions().map(function (k) { return '<option value="' + k + '"' + (k === S.ovYm ? ' selected' : '') + '>' + ymLabel(k) + '</option>'; }).join('');
     return '<div style="display:flex;flex-direction:column;gap:16px"><label class="lbl" style="width:240px">เดือน<select class="inp" data-bind="ovYm">' + opts + '</select></label><div class="card" style="overflow-x:auto"><table class="tbl"><thead><tr><th>ชื่อ-นามสกุล</th><th>วันที่ปฏิบัติ</th><th>ชม.จริง</th><th>สถานะ</th><th></th></tr></thead><tbody>' +
@@ -364,7 +444,7 @@
     var box = document.getElementById('cfgPreview'); if (!box) return;
     var f = S.cfgForm, c = effCfg(f);
     var sheet = f === 'sign' ? signSheet(SAMPLE_BASE, SAMPLE_ROWS.map(function (r) { return { date: r[0], tin: r[3], tout: r[4] }; }), c)
-      : hoursSheet(SAMPLE_BASE, SAMPLE_ROWS.map(function (r) { return { date: r[0], task: r[1], hours: f === 'sum' ? r[2] : '' }; }), f === 'sum' ? '9' : '', c);
+      : hoursSheet(SAMPLE_BASE, SAMPLE_ROWS.map(function (r) { return { date: r[0], task: r[1], hours: f === 'sum' ? r[2] : '' }; }), '', c);
     var z = Math.min(0.78, Math.max(0.45, (Math.min(window.innerWidth, 1312) - 120) / 794 / 1.6));
     var g = handleGeom(f, c);
     var hs = g.list.map(function (h) { return '<div class="hd" data-k="' + h.k + '" role="separator" aria-orientation="vertical" tabindex="0" aria-label="ลากเพื่อปรับความกว้างคอลัมน์ที่ ' + (h.k + 1) + '" style="position:absolute;pointer-events:auto;cursor:col-resize;touch-action:none;display:flex;justify-content:center;width:18px;left:' + (h.x - 9) + 'px;top:' + h.top + 'px;height:' + h.h + 'px"><div class="ln"></div></div>'; }).join('');
@@ -426,6 +506,8 @@
       case 'demoLogin': API.demoUid = document.getElementById('demoUser').value; tryLogin('login'); break;
       case 'doLogin': submitLogin(); break;
       case 'savePw': savePw(); break;
+      case 'impTemplate': impTemplate(); break;
+      case 'impRun': impRun(); break;
       case 'openMonth': openMonth(t.getAttribute('data-ym')); break;
       case 'step': S.step = Number(t.getAttribute('data-step')); render(); break;
       case 'preview': S.preview = !S.preview; render(); break;
@@ -436,7 +518,7 @@
       case 'delReq': mutDoc(function (d) { var e = d.entries[i]; if (num(e.h) > 0 || e.in || e.out) e.reqDay = ''; else d.entries.splice(i, 1); }); render(); break;
       case 'delAct': mutDoc(function (d) { var e = d.entries[i]; if (e.reqDay) e.skip = !e.skip; else d.entries.splice(i, 1); }); render(); break;
       case 'aTab': S.adminTab = t.getAttribute('data-tab'); if (S.adminTab === 'ov') loadOverview(); render(); break;
-      case 'addUser': S.form = { id: '', username: '', password: '', name: '', position: '', acting: '', dept: '', supName: 'นางสาวสุพัตรา มั่นที่สุด', supPos: 'รักษาการในตำแหน่งผู้จัดการฝ่ายการเงินและบัญชี', role: 'user', active: true }; S.formErr = false; render(); break;
+      case 'addUser': S.form = { id: '', username: '', password: '', name: '', position: '', acting: '', dept: '', supName: '', supPos: '', role: 'user', active: true }; S.formErr = false; render(); break;
       case 'editUser': S.form = clone(S.users.filter(function (u) { return u.id === t.getAttribute('data-id'); })[0]); S.form.password = ''; S.formErr = false; render(); break;
       case 'cancelForm': S.form = null; render(); break;
       case 'saveUser':
@@ -460,6 +542,7 @@
     else if (b === 'in' || b === 'out') mutDoc(function (d) { d.entries[i][b] = t.value.replace(':', '.'); });
     else if (b === 'h') mutDoc(function (d) { d.entries[i].h = t.value; });
     else if (b === 'uf') S.form[k] = t.value;
+    else if (b === 'impf') { S.imp[k] = t.value; if (k === 'supName' || k === 'supPos' || k === 'pwFixed') { var pos = t.selectionStart; render(); var el2 = document.querySelector('[data-bind=impf][data-k=' + k + ']'); if (el2) { el2.focus(); try { el2.setSelectionRange(pos, pos); } catch (e) {} } } }
     else if (b === 'q') { S.q = t.value; render(); var el = document.querySelector('[data-bind=q]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
     else if (b === 'cfgText') { S.cfg[S.cfgForm][k] = t.value; refreshCfgPreview(); scheduleCfgSave(S.cfgForm); }
     else if (b === 'cfgNum') { S.cfg[S.cfgForm][k] = t.value; refreshCfgPreview(); scheduleCfgSave(S.cfgForm); }
@@ -473,6 +556,8 @@
     else if (b === 'month') { flushSave(); openMonth(t.value); }
     else if (b === 'ovYm') { S.ovYm = t.value; loadOverview(); }
     else if (b === 'urole') S.form.role = t.value;
+    else if (b === 'impFile') impLoad(t.files && t.files[0]);
+    else if (b === 'impf') { S.imp[t.getAttribute('data-k')] = t.value; render(); }
     else if (b === 'uactive') S.form.active = t.checked;
     else if (b === 'cfgAlign') { S.cfg[S.cfgForm].sigAlign = t.value; refreshCfgPreview(); scheduleCfgSave(S.cfgForm); }
   });

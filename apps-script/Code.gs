@@ -24,7 +24,7 @@ function doPost(e) {
   var lock = LockService.getScriptLock();
   try {
     var req = JSON.parse(e.postData.contents);
-    var writes = { saveMonth: 1, upsertUser: 1, deleteUser: 1, saveConfig: 1, changePassword: 1 };
+    var writes = { saveMonth: 1, upsertUser: 1, deleteUser: 1, saveConfig: 1, changePassword: 1, importUsers: 1 };
     if (writes[req.action]) lock.waitLock(20000);
     return json_({ ok: true, data: route_(req) });
   } catch (err) {
@@ -138,6 +138,7 @@ function route_(req) {
   function adminOnly() { if (!isAdmin) fail_('ไม่มีสิทธิ์', 'forbidden'); }
   switch (req.action) {
     case 'me': return { user: pubUser_(u), cfg: getCfg_() };
+    case 'importUsers': adminOnly(); return importUsers_(req.users || []);
     case 'changePassword': return changePassword_(u, req.oldPassword, req.newPassword);
     case 'getIndex': guard(req.uid); return getIndex_(req.uid);
     case 'getMonth': guard(req.uid); return getMonth_(req.uid, req.ym);
@@ -215,6 +216,19 @@ function upsertUser_(u) {
   delete u.password;
   writeUser_(u, password);
   return pubUser_(u);
+}
+function importUsers_(list) {
+  if (list.length > 300) fail_('นำเข้าได้ครั้งละไม่เกิน 300 รายการ', 'error');
+  var done = 0, errors = [], stamp = Date.now();
+  var byName = {}; users_().forEach(function (x) { byName[String(x.username).toLowerCase()] = x; });
+  list.forEach(function (u, i) {
+    try {
+      var key = String(u.username || '').trim().toLowerCase(), ex = byName[key];
+      if (ex) { u.id = ex.id; delete u.password; } else { u.id = 'u' + stamp + '_' + i; }
+      upsertUser_(u); done++;
+    } catch (err) { errors.push({ username: String(u.username || ''), message: err.message }); }
+  });
+  return { done: done, errors: errors };
 }
 function changePassword_(u, oldPw, newPw) {
   if (hash_(u.salt, String(oldPw || '')) !== u.pw) fail_('รหัสผ่านเดิมไม่ถูกต้อง', 'error');
