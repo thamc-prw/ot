@@ -30,7 +30,7 @@
   /* ---------- ค่าเริ่มต้นของเอกสาร (ผู้ดูแลแก้ได้ในแท็บ ตั้งค่าเอกสาร) ---------- */
   var HOURS_CFG = { title: 'หลักฐานการจ่ายเงินค่าตอบแทนการปฏิบัติงานนอกเวลา ประจำเดือน', posLabel: 'ตำแหน่ง', colDate: 'วันที่', colTask: 'ภาระงาน', colHours: 'รวมชั่วโมง', totalLabel: 'รวม', sigWorker: 'ผู้ปฏิบัติงาน', sigSup: 'หัวหน้างาน', mt: 17, mx: 15, fs: 14, rowH: 12, minRows: 8, cw: [15, 67, 18], sigW: 105, sigGap: 15, sigAlign: 'right', font: 'TH Sarabun New', fontCustom: '' };
   var SIGN_CFG = { title: 'ตารางบันทึกลงชื่อเข้าปฏิบัติงานหน่วยงาน (แนบเบิก)', colSeq: 'ลำดับ', colName: 'ชื่อ - นามสกุล', colPos: 'ตำแหน่ง', colDept: 'หน่วยงาน', colDate: 'วัน/เดือน/ปี', colTime: 'เวลาลงปฏิบัติงาน', colIn: 'เข้า', colOut: 'ออก', colSign: 'ลายมือชื่อ', note: 'หมายเหตุ (พนักงานต้อง scan นิ้ว ลงเวลาเข้าและออก)', cert: 'ขอรับรองการปฏิบัติงานจริง', sigWorker: 'ผู้ปฏิบัติงาน', sigSup: 'หัวหน้างาน', mt: 17, mx: 13, fs: 13, rowH: 14, minRows: 8, cw: [6, 16, 16, 17, 12, 8, 8, 17], sigW: 95, sigGap: 10, sigAlign: 'right', font: 'TH Sarabun New', fontCustom: '' };
-  var CALC_DEFAULT = { workEnd: '16:30', rounding: 'h1', weekend: 'full', breakH: 0 };
+  var CALC_DEFAULT = { workEnd: '16:30', rounding: 'h1', weekday: 'after', weekend: 'full', breakH: 0 };
   var DEFAULTS = { req: HOURS_CFG, sum: HOURS_CFG, sign: SIGN_CFG };
   var RANGE = { mt: [5, 40, 1], mx: [5, 30, 1], fs: [12, 18, 0.5], rowH: [8, 20, 0.5], minRows: [4, 12, 1], sigW: [60, 140, 5], sigGap: [5, 40, 1] };
   var NUM_LABEL = { mt: 'ขอบบน (มม.)', mx: 'ขอบซ้าย-ขวา (มม.)', fs: 'ขนาดตัวอักษร (พอยต์)', rowH: 'ความสูงแถว (มม.)', minRows: 'จำนวนแถวขั้นต่ำต่อหน้า', sigW: 'กว้างบล็อกลายเซ็น (มม.)', sigGap: 'ระยะห่างลายเซ็น (มม.)' };
@@ -172,16 +172,20 @@
 
   /* ---------- คำนวณชั่วโมงจากเวลาเข้า-ออก ---------- */
   function toMin(t) { var m = /^(\d{1,2})[.:](\d{2})$/.exec(String(t || '').trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
-  function calcHours(ym, day, tin, tout) {
+  function hm(min) { var h = Math.floor(min / 60), m = Math.round(min % 60); return h + ' ชม.' + (m ? ' ' + m + ' นาที' : ''); }
+  function calcInfo(ym, day, tin, tout) {
     var a = toMin(tin), b = toMin(tout), c = Object.assign({}, CALC_DEFAULT, S.cfg.calc || {});
-    if (a == null || b == null || b <= a || !day) return '';
-    var p = parts(ym), dow = new Date(p.y - 543, p.m - 1, Number(day)).getDay(), weekend = dow === 0 || dow === 6, span;
-    if (weekend && c.weekend === 'full') span = b - a - num(c.breakH) * 60;
-    else { var we = toMin(c.workEnd); span = b - Math.max(a, we == null ? 990 : we); }
+    if (a == null || b == null || !day) return { h: '', note: '' };
+    if (b <= a) return { h: '', note: 'เวลาออกต้องมากกว่าเวลาเข้า (ข้ามเที่ยงคืนให้กรอกชั่วโมงเอง)' };
+    var p = parts(ym), dow = new Date(p.y - 543, p.m - 1, Number(day)).getDay(), weekend = dow === 0 || dow === 6, span, why;
+    var full = weekend ? c.weekend === 'full' : c.weekday === 'full';
+    if (full) { span = b - a - (weekend ? num(c.breakH) * 60 : 0); why = (weekend ? 'วันเสาร์-อาทิตย์' : 'วันทำการ') + ' นับทั้งช่วงเวลาเข้า–ออก = ' + hm(span); }
+    else { var we = toMin(c.workEnd); if (we == null) we = 990; span = b - Math.max(a, we); why = (weekend ? 'วันเสาร์-อาทิตย์' : 'วันทำการ') + ' นับเฉพาะหลัง ' + c.workEnd + ' = ' + hm(Math.max(0, span)); }
     span = Math.max(0, span);
     var v = c.rounding === 'exact' ? Math.round(span / 6) / 10 : c.rounding === 'h05' ? Math.floor(span / 30) / 2 : Math.floor(span / 60);
-    return v > 0 ? String(v) : '0';
+    return { h: v > 0 ? String(v) : '0', note: why + ' → ' + v + ' ชม.' };
   }
+  function calcHours(ym, day, tin, tout) { return calcInfo(ym, day, tin, tout).h; }
 
   /* ---------- A4 forms ---------- */
   var FONT_LIST = ['TH Sarabun New', 'Sarabun', 'Noto Sans Thai', 'Noto Serif Thai', 'Prompt', 'Kanit', 'Niramit', 'K2D', 'Krub', 'Pridi', 'Taviraj', 'Mitr'];
@@ -293,7 +297,7 @@
     if (step === 1) {
       body = '<div class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:14px"><div class="row between" style="align-items:center"><div><div style="font-size:19px;font-weight:700">รายการขอปฏิบัติงานนอกเวลา</div><div class="muted" style="font-size:14px">เลือกวันที่จากปฏิทิน และระบุรายการงาน ไม่ต้องใส่เวลา · คีย์ล่วงหน้าได้ตลอดเดือน</div></div><button class="btn btn-primary" data-act="addReq">+ เพิ่มวันที่ขอ</button></div>' +
         m.req.map(function (x) {
-          return '<div class="ecard erow"><label class="lbl f-date">วันที่ขอ · <span style="font-weight:500">' + fmtDate(ym, x.e.reqDay) + '</span><input class="inp" type="date" min="' + dMin + '" max="' + dMax + '" value="' + isoOf(ym, x.e.reqDay) + '" data-bind="reqDate" data-i="' + x.i + '"></label>' +
+          return '<div class="ecard erow"><label class="lbl f-date"><span>วันที่ขอ · <span style="font-weight:500">' + fmtDate(ym, x.e.reqDay) + '</span></span><input class="inp" type="date" min="' + dMin + '" max="' + dMax + '" value="' + isoOf(ym, x.e.reqDay) + '" data-bind="reqDate" data-i="' + x.i + '"></label>' +
             '<label class="lbl f-task">รายการ / ภาระงาน<input class="inp" type="text" value="' + esc(x.e.task) + '" data-bind="task" data-i="' + x.i + '"></label><button class="btn btn-danger f-btn" style="padding:0;width:44px" data-act="delReq" data-i="' + x.i + '" aria-label="ลบรายการ">' + TRASH + '</button></div>';
         }).join('') + (m.req.length ? '' : '<div class="empty">ยังไม่มีรายการในเดือนนี้ กด “เพิ่มวันที่ขอ” เพื่อเริ่มขอปฏิบัติงาน</div>') + '</div>';
     } else if (step === 2) {
@@ -303,8 +307,8 @@
           var e = x.e, tag = e.skip ? 'ไม่ได้ปฏิบัติ' : (!e.reqDay ? 'เพิ่มนอกวันที่ขอ' : (e.day !== e.reqDay ? 'ปฏิบัติต่างจากที่ขอ (ขอไว้ ' + fmtDate(ym, e.reqDay) + ')' : ''));
           var auto = calcHours(ym, e.day, e.in, e.out), hint = (auto !== '' && String(e.h) !== auto) ? '<button class="btn btn-sm" style="margin-top:2px" data-act="recalc" data-i="' + x.i + '">คำนวณใหม่ (' + auto + ' ชม.)</button>' : '';
           return '<div class="ecard erows" style="opacity:' + (e.skip ? '.55' : '1') + '">' + (tag ? '<div><span class="chip ' + (e.skip ? 'chip-gray' : 'chip-amber') + '">' + esc(tag) + '</span></div>' : '') +
-            '<div class="erow"><label class="lbl f-date">วันที่ปฏิบัติ · <span style="font-weight:500">' + (e.day ? fmtDate(ym, e.day) : '—') + '</span><input class="inp" type="date" min="' + dMin + '" max="' + dMax + '" value="' + isoOf(ym, e.day) + '" data-bind="actDate" data-i="' + x.i + '"></label><label class="lbl f-task">รายการ / ภาระงาน<input class="inp" type="text" value="' + esc(e.task) + '" data-bind="task" data-i="' + x.i + '"></label></div>' +
-            '<div class="erow"><label class="lbl f-date">เวลาเข้า (สแกนนิ้ว)<input class="inp" type="time" value="' + esc((e.in || '').replace('.', ':')) + '" data-bind="in" data-i="' + x.i + '"></label><label class="lbl f-date">เวลาออก (สแกนนิ้ว)<input class="inp" type="time" value="' + esc((e.out || '').replace('.', ':')) + '" data-bind="out" data-i="' + x.i + '"></label><label class="lbl f-date">ชม.ที่ปฏิบัติจริง (คำนวณให้ แก้ได้)<input class="inp" type="number" min="0" step="0.5" value="' + esc(e.h) + '" data-bind="h" data-i="' + x.i + '"></label><div class="f-task" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">' + hint + '<button class="btn btn-sm btn-danger" style="margin-left:auto;white-space:nowrap" data-act="delAct" data-i="' + x.i + '">' + (e.reqDay ? (e.skip ? 'ใช้รายการนี้' : 'ไม่ได้ปฏิบัติ') : 'ลบรายการ') + '</button></div></div></div>';
+            '<div class="erow"><label class="lbl f-date"><span>วันที่ปฏิบัติ · <span style="font-weight:500">' + (e.day ? fmtDate(ym, e.day) : '—') + '</span></span><input class="inp" type="date" min="' + dMin + '" max="' + dMax + '" value="' + isoOf(ym, e.day) + '" data-bind="actDate" data-i="' + x.i + '"></label><label class="lbl f-task">รายการ / ภาระงาน<input class="inp" type="text" value="' + esc(e.task) + '" data-bind="task" data-i="' + x.i + '"></label></div>' +
+            '<div class="erow"><label class="lbl f-date">เวลาเข้า (สแกนนิ้ว)<input class="inp" type="time" value="' + esc((e.in || '').replace('.', ':')) + '" data-bind="in" data-i="' + x.i + '"></label><label class="lbl f-date">เวลาออก (สแกนนิ้ว)<input class="inp" type="time" value="' + esc((e.out || '').replace('.', ':')) + '" data-bind="out" data-i="' + x.i + '"></label><label class="lbl f-date">ชม.ที่ปฏิบัติจริง (คำนวณให้ แก้ได้)<input class="inp" type="number" min="0" step="0.5" value="' + esc(e.h) + '" data-bind="h" data-i="' + x.i + '"></label><div class="f-task" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><span class="muted" id="cn' + x.i + '" style="font-size:14px;flex:1 1 220px;align-self:center">' + esc(calcInfo(ym, e.day, e.in, e.out).note) + '</span>' + hint + '<button class="btn btn-sm btn-danger" style="margin-left:auto;white-space:nowrap" data-act="delAct" data-i="' + x.i + '">' + (e.reqDay ? (e.skip ? 'ใช้รายการนี้' : 'ไม่ได้ปฏิบัติ') : 'ลบรายการ') + '</button></div></div></div>';
         }).join('') + (list.length ? '' : '<div class="empty">ยังไม่มีรายการ กด “เพิ่มวันปฏิบัติ” หรือไปขั้นที่ 1 เพื่อขอปฏิบัติงานก่อน</div>') + '</div>';
     } else {
       var miss = m.act.filter(function (e) { return !e.in || !e.out; }).length;
@@ -452,7 +456,7 @@
     return '<div class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:14px;max-width:760px"><div><div style="font-size:19px;font-weight:700">เกณฑ์คำนวณ ชม.ที่ปฏิบัติจริง</div><div class="muted" style="font-size:14px">ระบบคำนวณจากเวลาเข้า–ออกที่กรอก (ผู้ใช้แก้ตัวเลขเองได้เสมอ) ใช้กับทุกคนทันที ค่าเริ่มต้นตั้งตามรูปแบบที่ใช้ในไฟล์ตัวอย่าง ควรตรวจกับระเบียบของหน่วยงาน</div></div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 18px"><label class="lbl">เวลาเลิกงานปกติ (วันทำการนับเฉพาะเวลาหลังจากนี้)<input class="inp" type="time" value="' + esc(c.workEnd) + '" data-bind="calcf" data-k="workEnd"></label>' +
       '<label class="lbl">การปัดเศษ' + sel('rounding', [['h1', 'ปัดลงเป็นชั่วโมงเต็ม'], ['h05', 'ปัดลงเป็นครึ่งชั่วโมง'], ['exact', 'ไม่ปัด (ทศนิยม 1 ตำแหน่ง)']]) + '</label>' +
-      '<label class="lbl">เสาร์-อาทิตย์' + sel('weekend', [['full', 'นับทั้งช่วงเวลาเข้า–ออก'], ['weekday', 'นับเฉพาะหลังเวลาเลิกงาน เหมือนวันทำการ']]) + '</label>' +
+      '<label class="lbl">วันทำการ (จันทร์-ศุกร์)' + sel('weekday', [['after', 'นับเฉพาะเวลาหลังเลิกงาน'], ['full', 'นับทั้งช่วงเวลาเข้า–ออก']]) + '</label><label class="lbl">เสาร์-อาทิตย์' + sel('weekend', [['full', 'นับทั้งช่วงเวลาเข้า–ออก'], ['weekday', 'นับเฉพาะหลังเวลาเลิกงาน เหมือนวันทำการ']]) + '</label>' +
       '<label class="lbl">หักพักกลางวันวันเสาร์-อาทิตย์ (ชม.)<input class="inp" type="number" min="0" step="0.5" value="' + esc(c.breakH) + '" data-bind="calcf" data-k="breakH"></label></div>' +
       '<div class="muted" style="font-size:14px">วันหยุดนักขัตฤกษ์ระบบไม่ทราบ ให้แก้ตัวเลขชั่วโมงในหน้าสรุปด้วยตนเอง</div></div>';
   }
@@ -589,6 +593,7 @@
         if (now !== '' && (e.h === '' || String(e.h) === prev)) e.h = now; oh = e.h;
       });
       var hi = document.querySelector('input[data-bind=h][data-i="' + i + '"]'); if (hi) hi.value = oh;
+      var en = S.doc.entries[i], cn = document.getElementById('cn' + i); if (cn) cn.textContent = calcInfo(S.ym, en.day, en.in, en.out).note;
     }
     else if (b === 'h') mutDoc(function (d) { d.entries[i].h = t.value; });
     else if (b === 'uf') S.form[k] = t.value;
